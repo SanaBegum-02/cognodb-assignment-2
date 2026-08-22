@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fraud Ring Detector</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    <style>
+        #network-graph { height: 500px; border: 1px solid #e2e8f0; border-radius: 0.5rem; background-color: #f8fafc; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 p-8">
+    <div class="max-w-5xl mx-auto">
+        <h1 class="text-3xl font-bold mb-2">Financial Fraud Ring Detector</h1>
+        <p class="text-gray-600 mb-6">Explore the graph database to uncover circular money laundering rings.</p>
+        
+        <button onclick="fetchFraudRings()" class="bg-blue-600 text-white px-6 py-2 rounded shadow hover:bg-blue-700 transition">
+            Detect 4-Hop Fraud Rings
+        </button>
+        
+        <div id="status-message" class="mt-4 text-sm font-medium text-gray-500">Ready to query...</div>
+        
+        <div class="mt-6 bg-white p-4 rounded-lg shadow">
+            <div id="network-graph"></div>
+        </div>
+    </div>
+
+    <script>
+        async function fetchFraudRings() {
+            const status = document.getElementById('status-message');
+            const container = document.getElementById('network-graph');
+            
+            // Loading state
+            status.innerHTML = '<span class="text-blue-500">Querying CognoDB...</span>';
+            
+            try {
+                const response = await fetch('/api/fraud-rings');
+                if (!response.ok) throw new Error(await response.text());
+                
+                const data = await response.json();
+                
+                // Empty state
+                if (data.nodes.length === 0) {
+                    status.innerHTML = '<span class="text-yellow-600">No active fraud rings found.</span>';
+                    return;
+                }
+                
+                status.innerHTML = `<span class="text-green-600">Found a circular ring involving ${data.nodes.length} accounts!</span>`;
+                
+                // Render Graph
+                const graphData = {
+                    nodes: new vis.DataSet(data.nodes),
+                    edges: new vis.DataSet(data.edges)
+                };
+                const options = {
+                    nodes: { shape: 'dot', size: 30, font: { size: 14 }, color: '#ef4444' },
+                    edges: { arrows: 'to', font: { align: 'middle' }, color: '#94a3b8' },
+                    physics: { solver: 'repulsion' }
+                };
+                new vis.Network(container, graphData, options);
+                
+            } catch (error) {
+                // Error state
+                status.innerHTML = `<span class="text-red-600">Error: ${error.message}</span>`;
+            }
+        }
+    </script>
+</body>
+</html>
